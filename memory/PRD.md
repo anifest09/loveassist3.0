@@ -29,10 +29,19 @@ NO body double-read bug exists in the codebase.
   /auth/me + /ai/suggestions succeed, NO "Body is disturbed or locked".
 
 ## Root cause / conclusion
-The committed source is correct. The error is a client `fetch` (undici) double-read message
-that this code cannot produce. Most likely the user was running a STALE app build/bundle that
-predated the current `api.ts`, or had uncommitted local changes. Rebuilding from current HEAD
-resolves it (user agreed "could be a stale build — I'll rebuild").
+The committed source is correct re: body reads. The "Body is disturbed or locked" message
+is a client fetch double-read error this code cannot produce (likely a stale build).
+
+## REAL "not working" bug found & FIXED (2026-06-25)
+Symptom: on WEB the app rendered blank/unusable — screens showed only the header, forms &
+buttons were invisible and unclickable, AI results never appeared.
+Root cause: `expo start --web` (dev) does NOT apply `app/+html.tsx`, so `#root` collapsed to
+height:0; every `flex:1` screen collapsed and the ScrollView's `overflow:hidden` clipped all
+content. (`#root` measured height = 0.)
+Fix: `app/_layout.tsx` now injects root-fill CSS at runtime on web (html/body/#root height:100%
++ first child position:fixed inset:0), matching what production export does. Works in dev + prod.
+Verified: `#root` height = 1080; /suggest renders the full form + 4 AI suggestion cards with
+real responses; home screen renders fully ("YOU'RE PREMIUM", all feature cards, tab bar).
 
 ## Environment set up in /app (for live repro)
 - backend/server.py synced from repo; backend/.env adds EMERGENT_LLM_KEY + ALLOW_DEV_LOGIN=1.
