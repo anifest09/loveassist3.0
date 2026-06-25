@@ -138,9 +138,12 @@ class SocialCommentRequest(BaseModel):
     url: Optional[str] = None
     caption: Optional[str] = None
     image_base64: Optional[str] = None
-    style: Literal["funny", "flirty", "viral", "supportive", "genz"] = "funny"
+    style: Literal[
+        "funny", "cute", "romantic", "flirty", "savage",
+        "friendly", "genz", "viral", "supportive", "professional",
+    ] = "funny"
     language: str = "en"
-    count: int = 4
+    count: int = 6
 
 
 
@@ -1171,10 +1174,15 @@ async def ai_ig_story_reply(
 # ===================== Social Smart Comment Maker (Exclusive tier) =====================
 COMMENT_STYLE_INSTRUCTIONS = {
     "funny": "Witty, lighthearted, observational. Make people smile, no try-hard memes.",
+    "cute": "Sweet, wholesome, endearing. Warm and adorable without being cheesy.",
+    "romantic": "Tender, affectionate, heartfelt. Sincere and warm, never over-the-top.",
     "flirty": "Playful, charming, tasteful flirt. Subtle, never crude.",
+    "savage": "Bold, cheeky, clever roast energy. Confident and funny, never cruel or hateful.",
+    "friendly": "Warm, casual, approachable. Like a supportive friend hyping them up.",
+    "genz": "Casual Gen-Z energy — lowercase, irony-friendly, current slang, no boomer phrasing.",
     "viral": "Punchy, opinionated, screenshot-worthy. Strong hook in 1 line.",
     "supportive": "Warm, encouraging, specific praise. Feels personal, not generic.",
-    "genz": "Casual Gen-Z energy — lowercase, irony-friendly, current slang, no boomer phrasing.",
+    "professional": "Polished, articulate, respectful. Clean phrasing suitable for a brand or work context.",
 }
 
 
