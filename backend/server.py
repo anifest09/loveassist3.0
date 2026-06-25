@@ -128,6 +128,7 @@ class ConversationFixerRequest(BaseModel):
 class IGStoryReplyRequest(BaseModel):
     image_base64: Optional[str] = None
     caption: Optional[str] = None
+    url: Optional[str] = None
     mode: Literal["normal", "flirty", "exclusive"] = "normal"
     language: str = "en"
     count: int = 4
@@ -697,6 +698,19 @@ def check_safety_block(suggestions: List[str]) -> bool:
     return False
 
 
+def _coerce_item(x) -> str:
+    """Normalize an LLM list item to a clean string.
+    Handles plain strings and dict shapes like {"message": "..."} / {"text": "..."}.
+    """
+    if isinstance(x, dict):
+        for k in ("message", "text", "reply", "comment", "suggestion", "content"):
+            if isinstance(x.get(k), str) and x[k].strip():
+                return x[k].strip()
+        vals = [str(v).strip() for v in x.values() if isinstance(v, str) and v.strip()]
+        return vals[0] if vals else ""
+    return str(x).strip()
+
+
 def parse_json_list(text: str) -> List[str]:
     text = (text or "").strip()
     text = re.sub(r"^```(?:json)?\s*", "", text)
@@ -705,7 +719,7 @@ def parse_json_list(text: str) -> List[str]:
     try:
         parsed = json.loads(text)
         if isinstance(parsed, list):
-            return [str(x).strip() for x in parsed if str(x).strip()]
+            return [s for s in (_coerce_item(x) for x in parsed) if s]
     except Exception:
         pass
     m = re.search(r"\[.*\]", text, re.DOTALL)
@@ -713,7 +727,7 @@ def parse_json_list(text: str) -> List[str]:
         try:
             parsed = json.loads(m.group(0))
             if isinstance(parsed, list):
-                return [str(x).strip() for x in parsed if str(x).strip()]
+                return [s for s in (_coerce_item(x) for x in parsed) if s]
         except Exception:
             pass
     lines = [
@@ -1104,8 +1118,8 @@ async def ai_ig_story_reply(
     """Generate first replies to an Instagram Story. Exclusive tier only."""
     user = await get_user_from_token(authorization)
     await require_exclusive_tier(user)
-    if not (req.image_base64 or req.caption):
-        raise HTTPException(status_code=400, detail="image_base64 or caption required")
+    if not (req.image_base64 or req.caption or req.url):
+        raise HTTPException(status_code=400, detail="image_base64, url or caption required")
     await require_mode_access(user, req.mode)
     lang_name = LANG_NAMES.get(req.language, "English")
     sys_msg = (
@@ -1121,8 +1135,11 @@ async def ai_ig_story_reply(
     b64 = req.image_base64 or ""
     if "," in b64 and b64.startswith("data:"):
         b64 = b64.split(",", 1)[1]
+    url_preview = await _fetch_public_url_preview(req.url or "")
     user_text = (
         f"Here's the Instagram Story (image attached: {'yes' if b64 else 'no'}).\n"
+        f"Story link: {req.url or '(none)'}\n"
+        f"Link preview (auto-extracted): {url_preview or '(none)'}\n"
         f"Caption / story text the user typed: {req.caption or '(none)'}\n\n"
         f"Generate {req.count} reply DMs I could send."
     )

@@ -28,6 +28,19 @@ NO body double-read bug exists in the codebase.
 - Browser runtime (preview URL): replicated api.ts request() exactly →
   /auth/me + /ai/suggestions succeed, NO "Body is disturbed or locked".
 
+## Feature additions (2026-06-25, session 2)
+1. Instagram Story Reply: added a "Paste Story link (URL)" option alongside screenshot/describe.
+   - Backend `IGStoryReplyRequest` gained `url`; `ai_ig_story_reply` fetches the link preview
+     (`_fetch_public_url_preview`) and feeds it to the LLM. Validation accepts image OR url OR caption.
+   - Frontend `app/ig-story.tsx`: new `ig-url-input` field; `api.ts igStoryReply` accepts `url`.
+   - Hardened `parse_json_list` with `_coerce_item` so dict-shaped LLM items ({"message":...})
+     render as clean strings.
+2. Smart Comment Maker logo changed (Ionicons `logo-tiktok` -> `chatbubble-ellipses`) in home tab.
+3. Exclusive lock: home `EXCLUSIVE_TOOLS` cards now show a lock badge (`home-lock-<key>`) when the
+   user is not Exclusive (`isExclusive` from auth). Backend gating (require_exclusive_tier) unchanged.
+Verified via curl (exclusive user: url + caption flows return clean replies) and live UI screenshots
+(ig-story shows URL field; premium user sees 2 lock badges + new logo).
+
 ## Root cause / conclusion
 The committed source is correct re: body reads. The "Body is disturbed or locked" message
 is a client fetch double-read error this code cannot produce (likely a stale build).

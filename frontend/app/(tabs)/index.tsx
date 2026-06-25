@@ -29,7 +29,7 @@ const ACTIONS: ActionCard[] = [
 
 const EXCLUSIVE_ACTIONS: ActionCard[] = [
   { key: "ig-story", title: "Instagram Story Reply", subtitle: "Generate engaging first DMs from any Story", icon: "logo-instagram", route: "/ig-story" },
-  { key: "social-comment", title: "Smart Comment Maker", subtitle: "TikTok & IG comments — Funny, Flirty, Viral, Gen Z", icon: "logo-tiktok", route: "/social-comment" },
+  { key: "social-comment", title: "Smart Comment Maker", subtitle: "TikTok & IG comments — Funny, Flirty, Viral, Gen Z", icon: "chatbubble-ellipses", route: "/social-comment" },
 ];
 
 function greeting(): string {
@@ -43,7 +43,7 @@ function greeting(): string {
 
 export default function HomeTab() {
   const router = useRouter();
-  const { user, subscription } = useAuth();
+  const { user, subscription, isExclusive } = useAuth();
   const firstName = (user?.name || "there").split(" ")[0];
   const initial = (user?.name || "?").trim().charAt(0).toUpperCase();
 
@@ -143,7 +143,13 @@ export default function HomeTab() {
                 </View>
                 <Text style={styles.cardSub}>{a.subtitle}</Text>
               </View>
-              <Ionicons name="chevron-forward" size={18} color={COLORS.textMuted} />
+              {isExclusive ? (
+                <Ionicons name="chevron-forward" size={18} color={COLORS.textMuted} />
+              ) : (
+                <View style={styles.lockBadge} testID={`home-lock-${a.key}`}>
+                  <Ionicons name="lock-closed" size={14} color={COLORS.neonPink} />
+                </View>
+              )}
             </TouchableOpacity>
           </Animated.View>
         ))}
@@ -279,5 +285,11 @@ const styles = StyleSheet.create({
   exclusivePillText: {
     fontFamily: FONTS.bodyHeavy, fontSize: 8,
     color: "#0A0A0F", letterSpacing: 1,
+  },
+  lockBadge: {
+    width: 30, height: 30, borderRadius: 15,
+    alignItems: "center", justifyContent: "center",
+    backgroundColor: "rgba(236,72,153,0.12)",
+    borderWidth: 1, borderColor: "rgba(236,72,153,0.3)",
   },
 });

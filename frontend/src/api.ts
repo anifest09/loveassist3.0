@@ -163,6 +163,7 @@ export const api = {
     }),
   igStoryReply: (body: {
     image_base64?: string | null;
+    url?: string | null;
     caption?: string | null;
     mode?: string;
     language?: string;

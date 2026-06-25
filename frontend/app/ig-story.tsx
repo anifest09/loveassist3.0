@@ -32,6 +32,7 @@ export default function IGStoryScreen() {
   const { user, isPremium, isExclusive } = useAuth();
   const [imageUri, setImageUri] = useState<string | null>(null);
   const [imageBase64, setImageBase64] = useState<string | null>(null);
+  const [storyUrl, setStoryUrl] = useState("");
   const [caption, setCaption] = useState("");
   const [mode, setMode] = useState<Mode>((user?.default_mode as Mode) || "flirty");
   const [suggestions, setSuggestions] = useState<string[] | null>(null);
@@ -65,8 +66,8 @@ export default function IGStoryScreen() {
   };
 
   const generate = async () => {
-    if (!imageBase64 && !caption.trim()) {
-      setError("Upload a Story screenshot OR type what they shared.");
+    if (!imageBase64 && !storyUrl.trim() && !caption.trim()) {
+      setError("Upload a Story screenshot, paste a Story link, OR type what they shared.");
       setErrorCode(null);
       return;
     }
@@ -75,6 +76,7 @@ export default function IGStoryScreen() {
     try {
       const res = await api.igStoryReply({
         image_base64: imageBase64,
+        url: storyUrl.trim() || null,
         caption: caption.trim() || null,
         mode,
         language,
@@ -169,6 +171,19 @@ export default function IGStoryScreen() {
               <Text style={styles.dropSub}>Or describe it below — both work</Text>
             </TouchableOpacity>
           )}
+
+          <Text style={styles.label}>OR PASTE STORY LINK</Text>
+          <TextInput
+            testID="ig-url-input"
+            value={storyUrl}
+            onChangeText={setStoryUrl}
+            placeholder="https://www.instagram.com/stories/username/..."
+            placeholderTextColor={COLORS.textMuted}
+            style={styles.input}
+            autoCapitalize="none"
+            autoCorrect={false}
+            keyboardType="url"
+          />
 
           <Text style={styles.label}>OR DESCRIBE THE STORY</Text>
           <TextInput
@@ -292,6 +307,14 @@ const styles = StyleSheet.create({
     borderWidth: 1, borderColor: COLORS.sandBorder,
   },
   changeText: { fontFamily: FONTS.bodySemi, fontSize: 12, color: COLORS.textPrimary },
+  input: {
+    backgroundColor: COLORS.bgSurface,
+    borderRadius: RADIUS.lg,
+    borderWidth: 1, borderColor: COLORS.sandBorder,
+    paddingHorizontal: SPACING.lg, paddingVertical: 14,
+    fontSize: 14, fontFamily: FONTS.body,
+    color: COLORS.textPrimary,
+  },
   textArea: {
     backgroundColor: COLORS.bgSurface,
     borderRadius: RADIUS.lg,
